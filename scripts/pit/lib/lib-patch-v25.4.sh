@@ -21,11 +21,11 @@ applyv254patches() {
   renameExecutedJavaScriptGetAllV254
 
   case $app_ in
-    ## ai-integrations-demo) (Not needed since vaadin/ai-integrations-demo#39)
-      ## The demo's TestUi mocked VaadinService without stubbing getEventBus(),
-      ## which Flow 25.4 calls when it reports data provider queries (vaadin/flow#25963).
-      ## The demo now stubs it itself.
-      ##;;
+    ## (The getEventBus() stub for the demo's TestUi, vaadin/flow#25963, is not needed since
+    ##  vaadin/ai-integrations-demo#39: the demo now stubs it itself.)
+    ai-integrations-demo)
+      lockSessionInAiDemoTestsV254
+      ;;
   esac
   return 0
 }
@@ -55,6 +55,37 @@ renameAiIntegrationsClassesV254() {
       s/\b(Chart|Form|Grid)AI(Controller|Tools)\b/$1Ai$2/g;
     ' "$_f"
   done
+  return 0
+}
+
+## Give the sessionless test UIs of ai-integrations-demo a locked session (vaadin/flow#27460, CP 25.4)
+## Flow 25.4 re-runs a UI's signal effects at once only while its session is locked by the
+## current thread; otherwise the run is queued with ui.access(). UserSwitcherTest and ClaimFormTest
+## made a plain `new UI()` without a session, so their effects (Page.reload(), the Create button's
+## bindEnabled) never ran. Use the demo's TestUi.withSession(), which locks a session, adding an
+## overload that takes the test's own UI, since UserSwitcherTest overrides getPage().
+lockSessionInAiDemoTestsV254() {
+  local _dir=src/test/java/com/vaadin/demo/nordicsupply/ui
+  local _testUi=$_dir/TestUi.java _switcher=$_dir/components/UserSwitcherTest.java _claim=$_dir/views/ClaimFormTest.java
+  [ -f "$_testUi" -a -f "$_switcher" -a -f "$_claim" ] || return 0
+  grep -q 'T withSession(T ui)' "$_testUi" && return 0
+  [ -z "$TEST" ] && warn "locking a session for the sessionless test UIs in $_switcher $_claim" || cmd "## locking a session for the sessionless test UIs in $_switcher $_claim"
+  ## TestUi: withSession() delegates to a new withSession(T ui) that holds the old body
+  perl -0777 -pi -e '
+    s/(public static UI withSession\(\) \{(\r?\n))/$1        return withSession(new UI());$2    }$2$2    public static <T extends UI> T withSession(T ui) {$2/;
+    s/^[ \t]*var ui = new UI\(\);[ \t]*\r?\n//m;
+  ' "$_testUi"
+  ## the tests take their UI from TestUi, which also makes it current
+  perl -0777 -pi -e '
+    s/private final UI ui = new UI\(\) \{(.*?\r?\n    )\};/private final UI ui = TestUi.withSession(new UI() {$1});/s;
+    s/^[ \t]*UI\.setCurrent\(ui\);[ \t]*\r?\n//m;
+    s/^(import com\.vaadin\.demo\.nordicsupply\.session\.Scopes;(\r?\n))/$1import com.vaadin.demo.nordicsupply.ui.TestUi;$2/m;
+  ' "$_switcher"
+  perl -0777 -pi -e '
+    s/private final UI ui = new UI\(\);/private final UI ui = TestUi.withSession();/;
+    s/^[ \t]*UI\.setCurrent\(ui\);[ \t]*\r?\n//m;
+    s/^(import com\.vaadin\.demo\.nordicsupply\.domain\.RequestedResolution;(\r?\n))/$1import com.vaadin.demo.nordicsupply.ui.TestUi;$2/m;
+  ' "$_claim"
   return 0
 }
 
