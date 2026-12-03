@@ -4,7 +4,7 @@
 
 ## Spring Boot version that Vaadin 25.4 is built and tested against.
 ## TODO: update to the GA version once Spring Boot 4.2.0 is released
-SPRING_BOOT_V254=4.2.0-RC2
+SPRING_BOOT_V254=4.2.0
 
 ## Apply 25.4-series specific patches
 ## $1 application/starter name
