@@ -17,9 +17,24 @@ const { log, warn, args, createPage, closePage, takeScreenshot, waitForServerRea
     const email = `pit-${run}@bakery.test`;
     const lastName = `Tester${run}`;
     const notification = (p, text) => p.locator('vaadin-notification-card').filter({ hasText: text }).first();
+    // Every Content Security Policy violation the browser reports, enforced or report-only, in every context
+    const cspViolations = [];
+    const watchCsp = async (context, who) => {
+        await context.exposeBinding('__pitCsp', (source, v) => cspViolations.push({ who, path: new URL(source.page.url()).pathname, ...v }));
+        await context.addInitScript(() => document.addEventListener('securitypolicyviolation', e => window.__pitCsp({
+            disposition: e.disposition, directive: e.effectiveDirective, blocked: e.blockedURI, source: `${e.sourceFile}:${e.lineNumber}`,
+        }), true));
+    };
+    await watchCsp(page.context(), 'guest');
 
     await waitForServerReady(page, url('shop'), arg, { selector: '.product-card' });
     await dismissDevmode(page);
+
+    // --- Content Security Policy (25.4): the bootstrap page carries a nonce based policy ---
+    log('Testing Content Security Policy header');
+    const bootstrap = await page.request.get(url('shop'));
+    const policy = bootstrap.headers()['content-security-policy'] || bootstrap.headers()['content-security-policy-report-only'];
+    expect(policy, 'Content-Security-Policy or its Report-Only variant').toMatch(/script-src 'nonce-[^']+' 'strict-dynamic'/);
 
     // --- Storefront: signals bindChildren, URL mirrored filters, InputMode.SEARCH ---
     log('Testing storefront filters');
@@ -307,6 +322,13 @@ const { log, warn, args, createPage, closePage, takeScreenshot, waitForServerRea
     await expect(admin.locator('vaadin-side-nav-item').filter({ hasText: 'Pedidos' }).first()).toBeVisible();
     await shot('spanish', admin);
 
+    // --- Content Security Policy (25.4): nothing in the walk is refused, or would be under the strict mode ---
+    log('Testing Content Security Policy violations');
+    // web-speech 3.0.0 sends its JavaScript as strings on the counter order, parttio/web-speech#5
+    const known = v => v.directive === 'script-src' && v.blocked === 'eval' && v.path.endsWith('/orders/new');
+    cspViolations.filter(known).forEach(v => warn('> Known CSP violation:', JSON.stringify(v), '\n'));
+    expect(cspViolations.filter(v => !known(v)), 'Content Security Policy violations').toEqual([]);
+
     for (const p of [barista, baker, admin]) {
         await p.context().close();
     }
@@ -316,6 +338,7 @@ const { log, warn, args, createPage, closePage, takeScreenshot, waitForServerRea
     // Signs in a staff member in a context of their own, so each role keeps its session
     async function staff(email, password, landing, path = 'login') {
         const context = await page.browser.newContext({ locale: 'en-US', viewport: { width: 1792, height: 970 } });
+        await watchCsp(context, email);
         const p = await context.newPage();
         p.on('pageerror', e => warn('> JSERROR:', ('' + e).replace(/\s+/g, ' '), '\n'));
         await p.goto(url(path));
