@@ -238,7 +238,8 @@ const { log, warn, args, createPage, closePage, takeScreenshot, waitForServerRea
     const pdf = admin.locator('vaadin-dialog[opened] vaadin-pdf-viewer');
     await expect(pdf).toBeVisible();
     await shot('invoice-pdf', admin);
-    await admin.getByRole('button', { name: 'Close', exact: true }).last().click();
+    // Scoped to the dialog: in dev mode a dev tools notification has a Close button too
+    await admin.locator('vaadin-dialog[opened]').getByRole('button', { name: 'Close', exact: true }).click();
 
     // --- Grid Pro, Switch, ComboBox partial match, Markdown, modular Upload (25.3) ---
     log('Testing product admin');
