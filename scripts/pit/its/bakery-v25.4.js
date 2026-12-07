@@ -1,6 +1,6 @@
 const fs = require('fs');
 const { expect } = require('@playwright/test');
-const { log, warn, args, createPage, closePage, takeScreenshot, waitForServerReady, dismissDevmode } = require('./test-utils');
+const { log, warn, args, createPage, closePage, takeScreenshot, waitForServerReady, dismissDevmode, setupCopilotConfig } = require('./test-utils');
 
 // Bakery rewritten on Vaadin 25.4 (branch v25.4 of bakery-app-starter-flow-spring).
 // Each step names the 25.3 or 25.4 feature it guards, so a failure points at the platform change that broke it.
@@ -9,6 +9,8 @@ const { log, warn, args, createPage, closePage, takeScreenshot, waitForServerRea
 
 (async () => {
     const arg = args();
+    // Without it the dev mode notice of Copilot reappears over the header menus whenever it likes
+    setupCopilotConfig();
     const page = await createPage(arg.headless, arg.ignoreHTTPSErrors);
     const url = (path) => new URL(path, arg.url).toString();
     const shot = (name, p = page) => takeScreenshot(p, arg, __filename, name);
