@@ -178,7 +178,7 @@ applyPatches() {
       ## CrudEntityPresenter.executeOperation(), so onFail should be a no-op.
       ## https://github.com/vaadin/bakery-app-starter-flow-spring/issues/1500
       if [ "$type_" = next ]; then
-        find src/main -name "AbstractBakeryCrudView.java" | xargs perl -0777 -pi -e \
+        find src/main -name "AbstractBakeryCrudView.java" | xargs -r perl -0777 -pi -e \
           's/(Consumer<E> onFail = entity -> \{)\s*throw new RuntimeException\("The operation could not be performed\."\);\s*(\})/$1\n        $2/g'
       fi
       ;;
@@ -265,6 +265,17 @@ isUnsupported() {
   [ $app_ = vaadin-flow-karaf-example -o $app_ = base-starter-flow-osgi ] && return 0
 
   ## Everything else is supported
+  return 1
+}
+
+## Skip demos checked out at a branch that requires a newer version than the one being tested
+## $1: demo name as listed, with branch
+## $2: version to test
+isUnsupportedBranch() {
+  case "$1" in
+    bakery-app-starter-flow-spring:v25.4)
+      case "$2" in 2[0-4].*|25.[0-3].*|25.[0-3]-*) return 0;; esac;;
+  esac
   return 1
 }
 

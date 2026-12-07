@@ -94,6 +94,7 @@ Use: ./scripts/pit/run.sh with the next options:
                    · bookstore-example
                    · bookstore-example:rtl-demo
                    · bakery-app-starter-flow-spring
+                   · bakery-app-starter-flow-spring:v25.4
                    · k8s-demo-app
                    · mpr-demo
                    · testbench-demo
