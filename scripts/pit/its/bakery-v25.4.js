@@ -308,18 +308,19 @@ const { log, warn, args, createPage, closePage, takeScreenshot, waitForServerRea
 
     // --- Aura and Lumo switched at runtime, dark color scheme, language in place ---
     log('Testing theme and language');
-    await admin.locator('vaadin-menu-bar-button:has(vaadin-menu-bar-item[aria-label="Theme"])').click();
-    await admin.locator('vaadin-menu-bar-item').filter({ hasText: 'Default (Aura)' }).click();
+    // In dev mode the Copilot layer can intercept the pointer over the header too, as over the grid actions
+    await admin.locator('vaadin-menu-bar-button:has(vaadin-menu-bar-item[aria-label="Theme"])').dispatchEvent('click');
+    await admin.locator('vaadin-menu-bar-item').filter({ hasText: 'Default (Aura)' }).dispatchEvent('click');
     await expect.poll(() => admin.evaluate(() => [...document.querySelectorAll('link[rel=stylesheet]')]
         .some(l => /aura/i.test(l.href)))).toBe(true);
     // The choice is stored on the user, so toggle from whatever the last session left
     const scheme = () => admin.evaluate(() => getComputedStyle(document.documentElement).colorScheme);
     const wasDark = /dark/.test(await scheme());
-    await admin.getByRole('button', { name: 'Toggle dark mode' }).click();
+    await admin.getByRole('button', { name: 'Toggle dark mode' }).dispatchEvent('click');
     await expect.poll(async () => /dark/.test(await scheme())).toBe(!wasDark);
     await shot('aura-dark', admin);
-    await admin.locator('vaadin-menu-bar-button:has(vaadin-menu-bar-item[aria-label="Language"])').click();
-    await admin.locator('vaadin-menu-bar-item').filter({ hasText: 'Español' }).click();
+    await admin.locator('vaadin-menu-bar-button:has(vaadin-menu-bar-item[aria-label="Language"])').dispatchEvent('click');
+    await admin.locator('vaadin-menu-bar-item').filter({ hasText: 'Español' }).dispatchEvent('click');
     await expect(admin.locator('vaadin-side-nav-item').filter({ hasText: 'Pedidos' }).first()).toBeVisible();
     await shot('spanish', admin);
 
