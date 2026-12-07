@@ -387,7 +387,12 @@ getPort() {
   esac
 }
 ## Get SIDE test file
+## $1: demo name without branch
+## $2: demo name as listed, with branch (optional)
 getTest() {
+  case "$2" in
+    bakery-app-starter-flow-spring:v25.4) echo "bakery-v25.4.js"; return;;
+  esac
   case $1 in
     bakery-app-starter-flow-spring);;
     mpr-demo) echo "mpr-demo.js";;
@@ -505,7 +510,7 @@ runDemo() {
   _runCmdPrd=`getRunCmdPrd $_demo $_port`
   _readyDev=`getReadyMessageDev $_demo`
   _readyPrd=`getReadyMessagePrd $_demo`
-  _test=`getTest $_demo`
+  _test=`getTest $_demo $1`
 
   if [ -z "$NOCURRENT" ]
   then
@@ -524,7 +529,9 @@ runDemo() {
     fi
   fi
   # 5
-  if setDemoVersion $_demo $_version >/dev/null
+  if isUnsupportedBranch $1 $_version; then
+    warn "Skipping PiT next $1 because its branch needs a newer version than $_version"
+  elif setDemoVersion $_demo $_version >/dev/null
   then
     bold -n ">>> PiT next $_demo"
     applyPatches "$_demo" next "$_version" prod || return 1
