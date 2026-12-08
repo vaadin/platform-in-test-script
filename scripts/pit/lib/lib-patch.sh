@@ -273,7 +273,7 @@ isUnsupported() {
 ## $2: version to test
 isUnsupportedBranch() {
   case "$1" in
-    bakery-app-starter-flow-spring:v25.4)
+    bakery-app-starter-flow-spring:v25.4|manolo/vaadin-showcase:v25.4)
       case "$2" in 2[0-4].*|25.[0-3].*|25.[0-3]-*) return 0;; esac;;
   esac
   return 1

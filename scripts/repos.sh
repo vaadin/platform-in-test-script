@@ -71,6 +71,7 @@ walking-skeleton:v25.0-hybrid
 releases-graph
 expo-flow
 manolo/vaadin-showcase
+manolo/vaadin-showcase:v25.4
 use-cases
 ai-integrations-demo
 "
