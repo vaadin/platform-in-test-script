@@ -24,6 +24,24 @@ checkCommands() {
   return 0
 }
 
+## Print the command to extract a zip file in the current folder
+## Uses 'unzip' when available, otherwise falls back to bsdtar (shipped with Windows
+## as System32/tar.exe, Git-Bash's GNU tar cannot read zip files), or 'jar' from the JDK
+## $1: zip file
+unzipCmd() {
+  local _bsdtar
+  _bsdtar="${SYSTEMROOT:-${WINDIR:-C:/Windows}}/System32/tar.exe"
+  if command -v unzip >/dev/null 2>&1; then
+    echo "unzip -q '$1'"
+  elif isWindows && [ -x "$_bsdtar" ]; then
+    echo "'$(cygpath -u "$_bsdtar" 2>/dev/null || echo "$_bsdtar")' -xf '$1'"
+  elif command -v bsdtar >/dev/null 2>&1; then
+    echo "bsdtar -xf '$1'"
+  else
+    echo "jar xf '$1'"
+  fi
+}
+
 ## Remove pro-key for testing core-only apps
 removeProKey() {
   local cmd

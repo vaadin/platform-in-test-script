@@ -41,7 +41,7 @@ compileCCStarter() {
   else
     [ -d "$APP" ] && runCmd -f "Removing folder $APP" rm -rf $APP
     runCmd -f "Downloading $1" "curl $_silent -f '$_url' -o '$_zip'" || return 1
-    runCmd -f "Unzipping $_name" "unzip -q '$_zip'" && rm -f "$_zip" || return 1
+    runCmd -f "Unzipping $_name" "`unzipCmd "$_zip"`" && rm -f "$_zip" || return 1
   fi
 
   cmd "cd '$_dir'" && cd "$_dir" || return 1
