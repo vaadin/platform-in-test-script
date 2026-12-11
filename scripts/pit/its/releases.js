@@ -53,8 +53,10 @@ const {log, args, createPage, closePage, takeScreenshot, waitForServerReady, dis
         // click on the bullet image
         await page.locator('#chart').nth(1).getByRole('img', {name: arg.version + ', 1.'}).click({timeout: 1000});
     } catch (error) {
-        // click on the tooltip
-        await page.locator('#chart').nth(1).getByText(arg.version).first().click({timeout: 1000});
+        // click on the data label. Match the version exactly: the label is
+        // "● {version}<br/>{date}", so a substring match for 25.3.10 also hits
+        // the 25.3.1 label of "05 Oct" (its text reads "25.3.105 Oct 2026")
+        await page.locator('#chart').nth(1).getByText(arg.version, { exact: true }).first().click({timeout: 1000});
     }
 
     await expect(page.getByRole('heading', { name: `Release Notes for ${arg.version}` })).toBeVisible();
