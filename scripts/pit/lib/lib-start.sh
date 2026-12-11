@@ -35,7 +35,7 @@ downloadStarter() {
 
   [ -z "$VERBOSE" ] && silent="-s"
   runCmd -f "Downloading $1" "curl $silent -f '$url' -o '$zip'" || return 1
-  runCmd -f "Unzipping $name" "unzip -q '$zip'" && rm -f "$zip" || return 1
+  runCmd -f "Unzipping $name" "`unzipCmd "$zip"`" && rm -f "$zip" || return 1
   cmd "cd '$dir'" && cd "$dir" || return 1
 }
 
@@ -74,7 +74,7 @@ downloadInitializer() {
   deps=$3
   url="https://start.spring.io/starter.zip?type=$type&language=java&bootVersion=$boot&baseDir=$name&groupId=$group&artifactId=$name&name=$name&description=$name&packageName=$group&packaging=jar&javaVersion=$java&dependencies=$deps"
   runCmd -f "Downloading $name" "curl -s '$url' --output $name.zip" || return 1
-  runCmd -f "Unzipping $name" "unzip -q '$name.zip'" && rm -f "$name.zip" || return 1
+  runCmd -f "Unzipping $name" "`unzipCmd "$name.zip"`" && rm -f "$name.zip" || return 1
   cmd "cd '$name'" && cd "$name" || return 1
   initGit
 }
