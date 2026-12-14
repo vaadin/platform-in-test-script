@@ -260,6 +260,15 @@ getInstallCmdPrd() {
   [ -n "$SKIPTESTS" ] && E="-DskipTests"
   [ -z "$MAVEN_ARGS" ] &&  E="$E -Dmaven.test.redirectTestOutputToFile=true"
 
+  ## Native image builds (demo listed with the _native suffix), the PW test checks the executable
+  if [ -n "$NATIVE" ]; then
+    case $1 in
+      *-quarkus) echo "$MVN -ntp -B clean package -Dnative -DskipTests $PNPM -Dquarkus.analytics.disabled=true";;
+      *) echo "$MVN -ntp -B clean package -Pnative native:compile -DskipTests $PNPM";;
+    esac
+    return
+  fi
+
   case $1 in
     base-starter-gradle)
       echo "$GRADLE clean build -Pvaadin.productionMode && curl -sf -o build/libs/jetty-ee10-runner.jar https://repo1.maven.org/maven2/org/eclipse/jetty/ee10/jetty-ee10-runner/12.0.34/jetty-ee10-runner-12.0.34.jar";;
@@ -305,6 +314,13 @@ getRunCmdDev() {
 getRunCmdPrd() {
   local _P W H i
   _P="-Dserver.port=$2"
+  if [ -n "$NATIVE" ]; then
+    case $1 in
+      *-quarkus) echo "./target/$1-*-runner -Dquarkus.http.port=$2";;
+      *) echo "./target/$1 --server.port=$2";;
+    esac
+    return
+  fi
   case $1 in
     base-starter-gradle) echo "java -jar build/libs/jetty-ee10-runner.jar --port $2 build/libs/base-starter-gradle.war";;
     *-spring-gradle|*hilla*gradle) echo "java $_P -jar ./build/libs/*-gradle.jar";;
@@ -350,7 +366,7 @@ getReadyMessageDev() {
 getReadyMessagePrd() {
   case $1 in
     skeleton-starter-flow-spring|k8s-demo-app) echo "Vaadin is running in production mode";;
-    base-starter-flow-quarkus) echo "Listening on: http://0.0.0.0:";;
+    base-starter-flow-quarkus|bakery-app-starter-flow-quarkus) echo "Listening on: http://0.0.0.0:";;
     skeleton-starter-flow-cdi) echo "Registered web contex|Registered web context";;
     mpr-demo|spreadsheet-demo) echo "Started ServerConnector";;
     base-starter-gradle) echo "Vaadin is running in production mode";;
@@ -376,7 +392,8 @@ hasProduction() {
 ## $1: demo name
 ## Returns: 0 if dev mode is supported, 1 otherwise
 hasDev() {
-  test -z "$NODEV"
+  ## A native image is a production build, there is no dev mode
+  test -z "$NODEV" -a -z "$NATIVE"
 }
 
 ## Get the default port used in each demo
@@ -393,6 +410,13 @@ getTest() {
   case "$2" in
     bakery-app-starter-flow-spring:v25.4) echo "bakery-v25.4.js"; return;;
   esac
+  ## On the JVM the bakery is tested by its own ITs during the build,
+  ## a native build skips them, so the executable is tested with PW
+  if [ -n "$NATIVE" ]; then
+    case $1 in
+      bakery-app-starter-flow-*) echo "bakery-native.js"; return;;
+    esac
+  fi
   case $1 in
     bakery-app-starter-flow-spring);;
     mpr-demo) echo "mpr-demo.js";;

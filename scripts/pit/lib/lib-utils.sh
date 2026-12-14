@@ -1059,6 +1059,28 @@ installJDKRuntime() {
   setJavaPath "$tmp_dir" || return 1
 }
 
+## Installs Oracle GraalVM, needed for building native images
+## Only Linux is supported: native-image on Windows needs the MSVC toolchain
+# $1: java version (eg: 25)
+installGraalVMRuntime() {
+  local version tar_file tmp_dir jurl
+  version=$1
+  isLinux || return 1
+  [ -z "$version" ] && return 1
+  tar_file="graalvm-jdk-${version}_linux-x64_bin.tar.gz"
+  tmp_dir="/tmp/graalvm-${version}"
+  jurl="https://download.oracle.com/graalvm/${version}/latest/${tar_file}"
+  if [ ! -f "/tmp/$tar_file" ]; then
+    download "$jurl" "/tmp/$tar_file" || return 1
+  fi
+  [ -d "$tmp_dir" ] && rm -rf "$tmp_dir"
+  mkdir -p "$tmp_dir"
+  runCmd -f "Extracting GraalVM-$version" "tar -xf "/tmp/$tar_file" -C "$tmp_dir" --strip-components 1" || return 1
+
+  setJavaPath "$tmp_dir" || return 1
+  export GRAALVM_HOME="$JAVA_HOME"
+}
+
 setJavaPath() {
   local H
   H=`find "$1" -name Home -type d`

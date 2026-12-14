@@ -118,6 +118,16 @@ main() {
       fi
       cd "$pwd"
       continue
+    elif expr "$i" : '.*_native$' >/dev/null; then
+      ## Build the demo as a GraalVM native image, and test the native executable
+      ## Things that only break in native (e.g. missing reflection metadata) pass on the JVM
+      if ! isLinux; then
+        warn "Native images are only tested in Linux, skipping $i"
+        continue
+      fi
+      installGraalVMRuntime 25 || { runtimeError "$i"; continue; }
+      i=`echo "$i" | sed -e 's|_native$||'`
+      export NATIVE=true
     elif expr "$i" : '.*_jdk' >/dev/null; then
       _jdk=`echo "$i" | sed -e 's|.*_jdk||'`
       i=`echo "$i" | sed -e 's|_jdk.*||'`
@@ -128,6 +138,10 @@ main() {
     ## Exit soon if the port is busy
     [ -n "$TEST" ] || checkBusyPort "$PORT" || exit 1
     run runDemo "$i" "$tmp"
+    if [ -n "$NATIVE" ]; then
+      unset NATIVE GRAALVM_HOME
+      unsetJavaPath
+    fi
   done
 
 
