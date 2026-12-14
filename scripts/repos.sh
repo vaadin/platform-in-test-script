@@ -58,6 +58,8 @@ bookstore-example
 bookstore-example:rtl-demo
 bakery-app-starter-flow-spring
 bakery-app-starter-flow-spring:v25.4
+bakery-app-starter-flow-spring_native
+bakery-app-starter-flow-quarkus_native
 k8s-demo-app
 mpr-demo:mpr-8
 testbench-demo
