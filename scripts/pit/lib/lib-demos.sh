@@ -442,19 +442,23 @@ setDemoVersion() {
        fi
        ## flow is not released in lockstep with the platform (platform 25.3.0-alpha7 ships
        ## flow 25.3.0-alpha6, platform 25.2.4 ships flow 25.2.5), so flow.version has to be
-       ## resolved from the platform's versions.json. flow-components is '{{version}}' there,
-       ## i.e. always the platform version, so vaadin.version can be reused for it.
+       ## resolved from the platform's versions.json. flow-components is usually '{{version}}'
+       ## there, i.e. the platform version, but it can be pinned too (platform 25.4.0-rc6
+       ## ships flow-components 25.4.0), so it is resolved the same way, falling back to the
+       ## platform version when versions.json says '{{version}}'.
        ## SNAPSHOT lines have no versions.json to read, but flow publishes the same
        ## coordinate (25.3-SNAPSHOT), so the platform version is used as is.
        if setVersion vaadin.version "$2"; then
          case "$2" in
-           *SNAPSHOT) __flow="$2";;
+           *SNAPSHOT) __flow="$2"; __fc="$2";;
            *) __flow=`getVersionFromPlatform "$2" flow`
               [ -z "$__flow" ] && warn "Cannot resolve flow version for $2 from versions.json, using $2" && __flow="$2"
+              __fc=`getVersionFromPlatform "$2" flow-components`
+              case "$__fc" in ""|*"{{"*) __fc="$2";; esac
               ;;
          esac
          setVersion flow.version "$__flow" false
-         setVersion flow-components.version "$2" false
+         setVersion flow-components.version "$__fc" false
          return 0
        else
          return 1
