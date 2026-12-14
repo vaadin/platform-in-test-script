@@ -29,7 +29,8 @@ const { log, args, createPage, closePage, takeScreenshot, waitForServerReady } =
         await shot(tag);
     };
 
-    await waitForServerReady(page, url('login'), arg, { selector: 'vaadin-login-overlay' });
+    // The vaadin-login-overlay host has no box, so it is never visible: wait for its username field
+    await waitForServerReady(page, url('login'), arg, { selector: 'input[name="username"]' });
     await shot('login');
 
     log('Testing login');
