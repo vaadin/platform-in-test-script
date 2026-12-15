@@ -15,6 +15,8 @@ set -o pipefail
 ## Default configuration
 DEFAULT_PORT=8080
 DEFAULT_TIMEOUT=300
+## Quarkus version used by the demos listed with the _quarkus4 suffix
+QUARKUS4_VERSION=4.0.2
 START=`date +%s`
 ## starters and demos list is maintained in the repos.sh file
 DEFAULT_STARTERS=`echo "$PRESETS$DEMOS" | grep ...`
@@ -108,6 +110,13 @@ main() {
   ## Run demos (proper starters in github)
   for i in $demos; do
     log -n "================= $HEAD for '$i' =================="
+    unset QUARKUS4
+    if expr "$i" : '.*_quarkus4' >/dev/null; then
+      ## Run a Quarkus 3 demo on Quarkus 4, which the extension supports since 25.5 (vaadin/flow#28001)
+      ## It can be combined with _native, e.g. base-starter-flow-quarkus_quarkus4_native
+      i=`echo "$i" | sed -e 's|_quarkus4||'`
+      export QUARKUS4="$QUARKUS4_VERSION"
+    fi
     if expr $i : control-center >/dev/null; then
       [ -n "$GITHUB_ACTIONS" ] && isWindows && warn "Control Center cannot be run in GH Windows runners" && return 0
       cd "$tmp"
@@ -142,6 +151,7 @@ main() {
       unset NATIVE GRAALVM_HOME
       unsetJavaPath
     fi
+    unset QUARKUS4
   done
 
 

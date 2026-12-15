@@ -545,19 +545,25 @@ runDemo() {
     bold -n ">>> PiT current $_demo"
     _current=`setDemoVersion $_demo current`
     [ -z "$_current" ] && reportError "Cannot get current version for $_demo"
-    # 2
-    applyPatches "$_demo" current "$_current" dev || return 1
-    if hasDev $_demo; then
-      # 3
-      runValidations dev "$_current" "$_demo" "$_port" "$_installCmdDev" "$_runCmdDev" "$_readyDev" "$_test" || return 1
-    fi
-    if hasProduction $_demo; then
-      # 4
-      runValidations prod "$_current" "$_demo" "$_port" "$_installCmdPrd" "$_runCmdPrd" "$_readyPrd" "$_test" || return 1
+    if isUnsupportedQuarkus4 "$_current"; then
+      warn "Skipping PiT current $_demo on Quarkus $QUARKUS4 because it needs Vaadin 25.5 or newer, current is $_current"
+    else
+      # 2
+      applyPatches "$_demo" current "$_current" dev || return 1
+      if hasDev $_demo; then
+        # 3
+        runValidations dev "$_current" "$_demo" "$_port" "$_installCmdDev" "$_runCmdDev" "$_readyDev" "$_test" || return 1
+      fi
+      if hasProduction $_demo; then
+        # 4
+        runValidations prod "$_current" "$_demo" "$_port" "$_installCmdPrd" "$_runCmdPrd" "$_readyPrd" "$_test" || return 1
+      fi
     fi
   fi
   # 5
-  if isUnsupportedBranch $1 $_version; then
+  if isUnsupportedQuarkus4 "$_version"; then
+    warn "Skipping PiT next $_demo on Quarkus $QUARKUS4 because it needs Vaadin 25.5 or newer, next is $_version"
+  elif isUnsupportedBranch $1 $_version; then
     warn "Skipping PiT next $1 because its branch needs a newer version than $_version"
   elif setDemoVersion $_demo $_version >/dev/null
   then

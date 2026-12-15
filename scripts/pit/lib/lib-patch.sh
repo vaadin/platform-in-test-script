@@ -229,6 +229,12 @@ applyPatches() {
     25.4.*|25.4-*) applyv254patches "$app_" "$type_" "$vers_" ;;
   esac
 
+  ## Demos listed with the _quarkus4 suffix run on Quarkus 4 instead of the Quarkus 3 of the repo
+  ## Last, so that no other patch sets the Quarkus version back
+  if [ -n "$QUARKUS4" ]; then
+    changeMavenProperty quarkus.platform.version "$QUARKUS4" || return 1
+  fi
+
   # always successful
   return 0
 }
@@ -265,6 +271,17 @@ isUnsupported() {
   [ $app_ = vaadin-flow-karaf-example -o $app_ = base-starter-flow-osgi ] && return 0
 
   ## Everything else is supported
+  return 1
+}
+
+## Whether a demo listed with the _quarkus4 suffix cannot run with a Vaadin version
+## The Quarkus extension supports Quarkus 4 since 25.5 (vaadin/flow#28001)
+## $1: Vaadin version
+isUnsupportedQuarkus4() {
+  [ -z "$QUARKUS4" ] && return 1
+  case "$1" in
+    2[0-4].*|25.[0-4].*|25.[0-4]-*) return 0;;
+  esac
   return 1
 }
 
