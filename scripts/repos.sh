@@ -36,6 +36,8 @@ skeleton-starter-kotlin-spring
 business-app-starter-flow
 base-starter-spring-gradle
 base-starter-flow-quarkus
+base-starter-flow-quarkus_quarkus4
+base-starter-flow-quarkus_quarkus4_native
 base-starter-gradle
 flow-crm-tutorial
 hilla-crm-tutorial

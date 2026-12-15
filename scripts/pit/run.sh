@@ -15,6 +15,10 @@ set -o pipefail
 ## Default configuration
 DEFAULT_PORT=8080
 DEFAULT_TIMEOUT=300
+## Quarkus version used by the demos listed with the _quarkus4 suffix
+QUARKUS4_VERSION=4.0.2
+## Mandrel used for their native images: Oracle GraalVM 25.0.4 lacks builder APIs Quarkus 4 calls
+MANDREL_VERSION=25.0.4.1
 START=`date +%s`
 ## starters and demos list is maintained in the repos.sh file
 DEFAULT_STARTERS=`echo "$PRESETS$DEMOS" | grep ...`
@@ -108,6 +112,13 @@ main() {
   ## Run demos (proper starters in github)
   for i in $demos; do
     log -n "================= $HEAD for '$i' =================="
+    unset QUARKUS4
+    if expr "$i" : '.*_quarkus4' >/dev/null; then
+      ## Run a Quarkus 3 demo on Quarkus 4, which the extension supports since 25.5 (vaadin/flow#28001)
+      ## It can be combined with _native, e.g. base-starter-flow-quarkus_quarkus4_native
+      i=`echo "$i" | sed -e 's|_quarkus4||'`
+      export QUARKUS4="$QUARKUS4_VERSION"
+    fi
     if expr $i : control-center >/dev/null; then
       [ -n "$GITHUB_ACTIONS" ] && isWindows && warn "Control Center cannot be run in GH Windows runners" && return 0
       cd "$tmp"
@@ -125,7 +136,11 @@ main() {
         warn "Native images are only tested in Linux, skipping $i"
         continue
       fi
-      installGraalVMRuntime 25 || { runtimeError "$i"; continue; }
+      if [ -n "$QUARKUS4" ]; then
+        installMandrelRuntime "$MANDREL_VERSION" || { runtimeError "$i"; continue; }
+      else
+        installGraalVMRuntime 25 || { runtimeError "$i"; continue; }
+      fi
       i=`echo "$i" | sed -e 's|_native$||'`
       export NATIVE=true
     elif expr "$i" : '.*_jdk' >/dev/null; then
@@ -142,6 +157,7 @@ main() {
       unset NATIVE GRAALVM_HOME
       unsetJavaPath
     fi
+    unset QUARKUS4
   done
 
 

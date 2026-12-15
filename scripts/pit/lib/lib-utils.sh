@@ -1081,6 +1081,30 @@ installGraalVMRuntime() {
   export GRAALVM_HOME="$JAVA_HOME"
 }
 
+## Installs Mandrel, the GraalVM distribution of Quarkus, for building Quarkus native images
+## Quarkus 4 native builds use builder APIs that Oracle GraalVM 25.0.4 does not have
+## Only Linux is supported, as for installGraalVMRuntime
+# $1: Mandrel version (eg: 25.0.4.1)
+installMandrelRuntime() {
+  local version java tar_file tmp_dir jurl
+  version=$1
+  isLinux || return 1
+  [ -z "$version" ] && return 1
+  java=${version%%.*}
+  tar_file="mandrel-java${java}-linux-amd64-${version}-Final.tar.gz"
+  tmp_dir="/tmp/mandrel-${version}"
+  jurl="https://github.com/graalvm/mandrel/releases/download/mandrel-${version}-Final/${tar_file}"
+  if [ ! -f "/tmp/$tar_file" ]; then
+    download "$jurl" "/tmp/$tar_file" || return 1
+  fi
+  [ -d "$tmp_dir" ] && rm -rf "$tmp_dir"
+  mkdir -p "$tmp_dir"
+  runCmd -f "Extracting Mandrel-$version" "tar -xf "/tmp/$tar_file" -C "$tmp_dir" --strip-components 1" || return 1
+
+  setJavaPath "$tmp_dir" || return 1
+  export GRAALVM_HOME="$JAVA_HOME"
+}
+
 setJavaPath() {
   local H
   H=`find "$1" -name Home -type d`
