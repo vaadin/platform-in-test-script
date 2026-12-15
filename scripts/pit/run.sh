@@ -17,6 +17,8 @@ DEFAULT_PORT=8080
 DEFAULT_TIMEOUT=300
 ## Quarkus version used by the demos listed with the _quarkus4 suffix
 QUARKUS4_VERSION=4.0.2
+## Mandrel used for their native images: Oracle GraalVM 25.0.4 lacks builder APIs Quarkus 4 calls
+MANDREL_VERSION=25.0.4.1
 START=`date +%s`
 ## starters and demos list is maintained in the repos.sh file
 DEFAULT_STARTERS=`echo "$PRESETS$DEMOS" | grep ...`
@@ -134,7 +136,11 @@ main() {
         warn "Native images are only tested in Linux, skipping $i"
         continue
       fi
-      installGraalVMRuntime 25 || { runtimeError "$i"; continue; }
+      if [ -n "$QUARKUS4" ]; then
+        installMandrelRuntime "$MANDREL_VERSION" || { runtimeError "$i"; continue; }
+      else
+        installGraalVMRuntime 25 || { runtimeError "$i"; continue; }
+      fi
       i=`echo "$i" | sed -e 's|_native$||'`
       export NATIVE=true
     elif expr "$i" : '.*_jdk' >/dev/null; then
